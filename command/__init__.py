@@ -7,8 +7,26 @@ from .base import COMMANDS, clear_commands
 SKIP_MODULES = {"base", "common"}
 
 
+def commands_by_type():
+    result = {
+        "command": [],
+        "query": [],
+    }
+    for action, command in COMMANDS.items():
+        result.setdefault(command.command_type, []).append(action)
+
+    return {
+        key: sorted(value)
+        for key, value in result.items()
+    }
+
+
 def load_all_commands():
     clear_commands()
+
+    common_module = f"{__name__}.common"
+    if common_module in sys.modules:
+        importlib.reload(sys.modules[common_module])
 
     loaded = []
     for module_info in pkgutil.iter_modules(__path__):
@@ -28,6 +46,7 @@ def load_all_commands():
         "status": "ok",
         "loaded_modules": loaded,
         "commands": sorted(COMMANDS.keys()),
+        "by_type": commands_by_type(),
     }
 
 
@@ -39,6 +58,7 @@ def list_commands():
     return {
         "status": "ok",
         "commands": sorted(COMMANDS.keys()),
+        "by_type": commands_by_type(),
     }
 
 

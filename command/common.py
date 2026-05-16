@@ -5,7 +5,14 @@ def vec(value):
     return [float(v) for v in value]
 
 
+def sync_mesh_data(obj):
+    if obj.type == "MESH" and obj.mode == "EDIT":
+        obj.update_from_editmode()
+
+
 def object_info(obj):
+    sync_mesh_data(obj)
+
     info = {
         "name": obj.name,
         "type": obj.type,
@@ -54,3 +61,37 @@ def find_viewport_region(area):
             return region
 
     return None
+
+
+def object_context(obj):
+    window, area, _, _ = find_viewport()
+    region = find_viewport_region(area)
+
+    override = {
+        "active_object": obj,
+        "object": obj,
+        "selected_objects": [obj],
+        "selected_editable_objects": [obj],
+    }
+    if window and area and region:
+        override.update({
+            "window": window,
+            "area": area,
+            "region": region,
+        })
+
+    return bpy.context.temp_override(**override)
+
+
+def mode_set(obj, mode):
+    with object_context(obj):
+        bpy.ops.object.mode_set(mode=mode)
+
+
+def mesh_select_mode(select_type):
+    modes = {
+        "VERT": (True, False, False),
+        "EDGE": (False, True, False),
+        "FACE": (False, False, True),
+    }
+    bpy.context.scene.tool_settings.mesh_select_mode = modes[select_type]
